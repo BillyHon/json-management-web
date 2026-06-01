@@ -4,12 +4,12 @@
 
 | 層級              | 技術                                     | 說明                                              |
 | ----------------- | ---------------------------------------- | ------------------------------------------------- |
-| Frontend          | Vite + React + TypeScript + Tailwind CSS | Cloudflare Pages 部署                             |
+| Frontend          | Vite + React + TypeScript + Tailwind CSS | Cloudflare Workers Static Assets 部署             |
 | Backend           | Hono + TypeScript                        | Cloudflare Workers 部署                           |
 | Database          | Cloudflare D1 (edge SQLite)              | ⚠️ 非 `better-sqlite3`（不相容 Workers）          |
 | Auth              | `hono/jwt` + httpOnly Cookie             | ⚠️ 非 `jsonwebtoken`（不相容 Workers Web Crypto） |
-| Password          | `bcryptjs` (純 JS，cost factor 8)        | cost factor 不超過 10，避免 Workers CPU 超時      |
-| Editor            | Monaco Editor (lazy import)              | ~2MB，需 lazy load 避免影響 LCP                   |
+| Password          | PBKDF2 (Web Crypto API 原生)             | Workers 原生支援，無額外依賴，無 CPU 超時風險     |
+| Editor            | `@monaco-editor/react`                   | 已封裝 Web Worker 處理，Vite 免額外設定           |
 | State             | TanStack Query + Zustand                 | 伺服器狀態 + UI 狀態分離                          |
 | Diff              | Monaco 內建 `DiffEditor`                 | 版本比較                                          |
 | Tree View         | `@textea/json-viewer`                    | JSON 結構視覺化                                   |
@@ -20,7 +20,7 @@
 
 ```
 json-management-web/
-├── client/                          # Cloudflare Pages
+├── client/                          # 靜態前端（由 Workers Static Assets 服務）
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── ui/                  # Button, Input, Modal 等基礎組件
@@ -45,7 +45,7 @@ json-management-web/
 │   │   ├── App.tsx
 │   │   └── main.tsx
 │   ├── index.html
-│   ├── vite.config.ts               # proxy /api → localhost:8787 (dev)
+│   ├── vite.config.ts               # Vite 設定（含 @cloudflare/vite-plugin，支援 HMR + Workers 環境）
 │   └── tailwind.config.js
 ├── server/                          # Cloudflare Workers
 │   ├── src/
@@ -60,7 +60,7 @@ json-management-web/
 │   │   │   ├── schema.sql           # D1 初始化 SQL
 │   │   │   └── index.ts             # D1 query helpers
 │   │   └── index.ts                 # Hono app entry + Bindings type
-│   ├── wrangler.toml                # D1 binding, Workers routes
+│   ├── wrangler.toml                # D1 binding、[assets] 靜態資產、Workers routes
 │   └── tsconfig.json
 ├── package.json                     # pnpm workspaces root
 └── PLAN.md
@@ -70,12 +70,12 @@ json-management-web/
 
 ### users 表
 
-| 欄位          | 類型                     | 說明              |
-| ------------- | ------------------------ | ----------------- |
-| id            | INTEGER PK AUTOINCREMENT | 自增 ID           |
-| username      | TEXT UNIQUE NOT NULL     | 用戶名            |
-| password_hash | TEXT NOT NULL            | bcryptjs 雜湊密碼 |
-| created_at    | DATETIME                 | 建立時間          |
+| 欄位          | 類型                     | 說明                              |
+| ------------- | ------------------------ | --------------------------------- |
+| id            | INTEGER PK AUTOINCREMENT | 自增 ID                           |
+| username      | TEXT UNIQUE NOT NULL     | 用戶名                            |
+| password_hash | TEXT NOT NULL            | PBKDF2 雜湊密碼（Web Crypto API） |
+| created_at    | DATETIME                 | 建立時間                          |
 
 ### json_files 表
 
@@ -151,8 +151,8 @@ json-management-web/
 1. 初始化 `pnpm` monorepo（`package.json` workspaces）
 2. 設定 `server/`（Hono + `wrangler.toml` + D1 binding）
 3. 建立 `server/src/db/schema.sql`，執行 `wrangler d1 migrations apply --local`
-4. 設定 `client/`（Vite + React + Tailwind + TanStack Query + Zustand）
-5. 設定 `client/vite.config.ts` proxy：`/api` → `http://localhost:8787`
+4. 設定 `client/`（Vite + `@cloudflare/vite-plugin` + React + Tailwind + TanStack Query + Zustand）
+5. 設定 `server/wrangler.toml` `[assets]` block：`directory = "../client/dist"`、`not_found_handling = "single-page-application"`、`run_worker_first = ["/api/*"]`；`client/vite.config.ts` 加入 `@cloudflare/vite-plugin`，開發時執行 `pnpm --filter client dev` 即可享有 HMR + Workers 環境
 
 ### Phase 2 — 認證系統
 
@@ -164,7 +164,7 @@ json-management-web/
 
 9. 實作 server files routes（CRUD + 自動建立 version）
 10. 實作 client Dashboard（檔案列表、搜尋、新增、刪除）
-11. 實作 client Editor 基礎（Monaco Editor lazy import + 存檔）
+11. 實作 client Editor 基礎（`@monaco-editor/react` + 存檔）
 
 ### Phase 4 — 進階功能
 
@@ -176,8 +176,99 @@ json-management-web/
 
 ### Phase 5 — 部署
 
-17. 完善 `wrangler.toml`（Workers name、D1 binding、routes）
-18. 設定 Cloudflare Pages build command（`pnpm --filter client build`）
-19. 設定 Pages Functions proxy 或 Workers Routes 串接 `/api/*`
-20. `wrangler d1 migrations apply --remote`（production DB migration）
-21. `wrangler deploy` + Cloudflare Pages deploy
+17. 完善 `server/wrangler.toml`（Workers name、D1 binding、`[assets]` 設定）
+18. 在 root `package.json` 新增 deploy script：`pnpm --filter client build && wrangler -c server/wrangler.toml deploy`
+19. `wrangler d1 migrations apply --remote`（production DB migration）
+20. 執行 deploy script，一次指令完成前後端部署
+
+## 部署說明
+
+### wrangler.toml 關鍵設定（Workers Static Assets）
+
+```toml
+name = "json-management-web"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "json-management-db"
+database_id = "<your-d1-database-id>"
+
+[assets]
+directory = "../client/dist"
+not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+```
+
+### PBKDF2 密碼雜湊（Web Crypto API）
+
+```ts
+// 雜湊密碼
+async function hashPassword(password: string): Promise<string> {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 100_000 },
+    keyMaterial,
+    256,
+  );
+  const hashHex = [...new Uint8Array(bits)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const saltHex = [...salt]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${saltHex}:${hashHex}`;
+}
+
+// 驗證密碼
+async function verifyPassword(
+  password: string,
+  stored: string,
+): Promise<boolean> {
+  const [saltHex, hashHex] = stored.split(":");
+  const salt = new Uint8Array(
+    saltHex.match(/.{2}/g)!.map((b) => parseInt(b, 16)),
+  );
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 100_000 },
+    keyMaterial,
+    256,
+  );
+  const newHashHex = [...new Uint8Array(bits)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return newHashHex === hashHex;
+}
+```
+
+### 本地開發
+
+```bash
+# @cloudflare/vite-plugin 提供 HMR + Workers 環境，無需手動 build
+pnpm --filter client dev
+```
+
+### 生產部署
+
+```bash
+# 建置 client + 部署 Worker（含靜態資產）
+pnpm --filter client build && wrangler deploy -c server/wrangler.toml
+```
