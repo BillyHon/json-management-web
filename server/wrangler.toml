@@ -1,0 +1,14 @@
+name = "json-management-web"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "json-management-db"
+database_id = "490209dc-8e2b-4e6e-a713-e9a473a26825"
+
+[assets]
+directory = "../client/dist"
+not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
