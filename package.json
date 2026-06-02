@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "pnpm --filter client dev",
     "build": "pnpm --filter client build",
-    "deploy": "pnpm --filter client build && pnpm --filter server exec -- wrangler deploy",
+    "deploy": "pnpm --filter client build && pnpm --filter server exec -- wrangler deploy --config ../client/dist/json_management_web/wrangler.json",
     "db:migrate:local": "pnpm --filter server exec -- wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "pnpm --filter server exec -- wrangler d1 migrations apply DB --remote"
   },

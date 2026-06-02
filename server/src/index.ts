@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { cors } from "hono/cors";
 import { authRoutes } from "./routes/auth";
 import { fileRoutes } from "./routes/files";
 import { versionRoutes } from "./routes/versions";
@@ -13,8 +12,6 @@ export type Bindings = {
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
-
-app.use("/api/*", cors({ origin: "*", credentials: true }));
 
 app.route("/api/auth", authRoutes);
 app.use("/api/files/*", authMiddleware);
