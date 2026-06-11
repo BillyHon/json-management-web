@@ -11,7 +11,7 @@
 - **帳號系統** — 註冊 / 登入 / 登出（JWT + httpOnly Cookie，7 天有效）
 - **JSON 檔案管理** — 建立、編輯、刪除、搜尋（Monaco Editor）
 - **版本歷史** — 每次儲存自動記錄一個版本，可瀏覽歷史快照
-- **差異比較** — 選取任意歷史版本，以 Monaco DiffEditor 顯示 diff
+- **差異比較** — 選取任意歷史版本，以 Monaco DiffEditor 顯示 diff；左右兩側各標示版本標籤（版本號 + 時間戳 / Current Version）
 - **JSON Tree View** — 以樹狀結構視覺化 JSON 內容
 - **Schema 驗證** — 貼入 JSON Schema，錯誤即時標示於 Monaco gutter
 - **Import / Export** — 從本地載入 `.json` 檔案，或將當前內容匯出下載
@@ -128,7 +128,7 @@ json-management-web/
 - **帳號系統** — 註冊 / 登入 / 登出（JWT + httpOnly Cookie，7 天有效）
 - **JSON 檔案管理** — 建立、編輯、刪除、搜尋（Monaco Editor）
 - **版本歷史** — 每次儲存自動記錄一個版本，可瀏覽歷史快照
-- **差異比較** — 選取任意歷史版本，以 Monaco DiffEditor 顯示 diff
+- **差異比較** — 選取任意歷史版本，以 Monaco DiffEditor 顯示 diff；左右兩側各標示版本標籤（版本號 + 時間戳 / Current Version）
 - **JSON Tree View** — 以樹狀結構視覺化 JSON 內容
 - **Schema 驗證** — 貼入 JSON Schema，錯誤即時標示於 Monaco gutter
 - **Import / Export** — 從本地載入 `.json` 檔案，或將當前內容匯出下載

@@ -226,11 +226,11 @@ run_worker_first = ["/api/*"]
 
 ### EditorPage 側邊欄功能分頁
 
-| Tab     | 功能                                           |
-| ------- | ---------------------------------------------- |
-| History | 版本歷史列表，點選開啟 Monaco DiffViewer       |
-| Tree    | JSON 結構樹狀視圖（`@textea/json-viewer`）     |
-| Schema  | JSON Schema 驗證（AJV），錯誤即時顯示於 gutter |
+| Tab     | 功能                                                                                            |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| History | 版本歷史列表，點選開啟 Monaco DiffViewer（左側顯示歷史版本號 + 時間，右側顯示 Current Version） |
+| Tree    | JSON 結構樹狀視圖（`@textea/json-viewer`）                                                      |
+| Schema  | JSON Schema 驗證（AJV），錯誤即時顯示於 gutter                                                  |
 
 ### 狀態管理
 
@@ -462,7 +462,7 @@ run_worker_first = ["/api/*"]
 | Tree   | JSON 結構樹狀視圖（`@textea/json-viewer`）     |
 | Schema | JSON Schema 驗證（AJV），錯誤即時顯示於 gutter |
 
-側邊欄（可收合）顯示版本歷史列表，點選可開啟 DiffViewer。
+側邊欄（可收合）顯示版本歷史列表，點選可開啟 DiffViewer；diff 左右兩側分別標示版本號 + 時間戳與 Current Version。
 
 ### 狀態管理
 
