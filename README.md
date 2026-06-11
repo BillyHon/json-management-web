@@ -102,22 +102,27 @@ pnpm --filter server exec -- wrangler secret put JWT_SECRET
 
 ```
 json-management-web/
-├── client/                   # React 前端
+├── index.html                # Vite SPA 入口
+├── vite.config.ts            # Vite + Cloudflare Workers 整合
+├── wrangler.toml             # Worker / D1 / Static Assets 設定
+├── tsconfig.json             # 前端 TypeScript 設定
+├── package.json              # 單一 package（前後端依賴合併）
+├── .npmrc                    # pnpm 建置依賴白名單
+├── public/                   # Vite 靜態資源
+├── client/
 │   └── src/
 │       ├── components/       # DiffViewer、JsonTreeView、SchemaValidator
 │       ├── hooks/            # useAuth、useFiles（TanStack Query）
 │       ├── lib/              # api.ts fetch wrapper、auth.ts helpers
 │       ├── pages/            # Login、Register、Dashboard、EditorPage、Share
 │       └── store/            # editorStore（Zustand）
-└── server/                   # Cloudflare Workers（Hono）
+└── server/
     ├── migrations/           # D1 SQL migrations
     └── src/
         ├── db/               # PBKDF2 password helpers
         ├── middleware/       # JWT auth middleware
         └── routes/           # auth、files、versions、share
 ```
-
-雲端 JSON 檔案管理工具，支援版本歷史、差異比較、Schema 驗證與公開分享連結。
 
 部署於 Cloudflare Workers + D1（APAC 區域）：**https://json-management-web.honkwaishing.workers.dev**
 
@@ -214,27 +219,6 @@ pnpm --filter server exec -- wrangler secret put JWT_SECRET
 | `pnpm db:migrate:remote` | 套用 migration 至遠端 D1 |
 
 ---
-
-## 專案結構
-
-```
-json-management-web/
-├── client/                     # React 前端
-│   └── src/
-│       ├── components/         # DiffViewer, JsonTreeView, SchemaValidator, ui/
-│       ├── pages/              # Login, Register, Dashboard, EditorPage, Share
-│       ├── hooks/              # useAuth, useFiles
-│       ├── store/              # editorStore (Zustand)
-│       └── lib/                # api.ts, auth.ts
-├── server/                     # Cloudflare Workers (Hono)
-│   ├── src/
-│   │   ├── routes/             # auth, files, versions, share
-│   │   ├── middleware/         # auth.ts (JWT cookie 驗證)
-│   │   └── db/                 # D1 query helpers
-│   ├── migrations/             # 0001_initial.sql
-│   └── wrangler.toml
-└── package.json                # pnpm workspace root
-```
 
 ## API 路由
 
