@@ -1,5 +1,6 @@
-import { useState, useCallback, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { useParams, useNavigate, Navigate } from "react-router-dom";
+import { parseServerDate } from "../lib/date";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import {
   useFile,
@@ -22,7 +23,7 @@ export function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const fileNumId = Number(id);
-  const { data: user } = useMe();
+  const { data: user, isLoading: userLoading } = useMe();
   const { data: file, isLoading } = useFile(fileNumId);
   const updateMutation = useUpdateFile();
   const shareMutation = useShareFile();
@@ -32,6 +33,7 @@ export function EditorPage() {
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [diffVersionId, setDiffVersionId] = useState<number | null>(null);
   const [importError, setImportError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [editorInstance, setEditorInstance] = useState<EditorInstance | null>(
     null,
   );
@@ -46,6 +48,16 @@ export function EditorPage() {
     setMonacoInstance(mon);
   }, []);
 
+  // The route component is reused when only :id changes, so reset all
+  // per-file state to avoid carrying the previous file's content over
+  useEffect(() => {
+    setContent(null);
+    setShareUrl(null);
+    setDiffVersionId(null);
+    setImportError("");
+    setSaveError("");
+  }, [fileNumId]);
+
   const { activeTab, setActiveTab, sidebarOpen, toggleSidebar } =
     useEditorStore();
 
@@ -57,6 +69,7 @@ export function EditorPage() {
   );
 
   const handleSave = useCallback(() => {
+    setSaveError("");
     updateMutation.mutate(
       { id: fileNumId, content: currentContent },
       {
@@ -64,6 +77,7 @@ export function EditorPage() {
           setShowSaved(true);
           setTimeout(() => setShowSaved(false), 2000);
         },
+        onError: (e: Error) => setSaveError(e.message || "Failed to save"),
       },
     );
   }, [fileNumId, currentContent, updateMutation]);
@@ -105,12 +119,9 @@ export function EditorPage() {
     setShareUrl(null);
   }, [fileNumId, revokeShareMutation]);
 
-  if (!user) {
-    navigate("/login");
-    return null;
-  }
-
-  if (isLoading) {
+  // Wait for the session check before deciding: while useMe is still loading,
+  // user is undefined even for authenticated visitors
+  if (userLoading || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-surface-50">
         <div className="flex flex-col items-center gap-3">
@@ -133,6 +144,10 @@ export function EditorPage() {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
   }
 
   if (!file) {
@@ -178,7 +193,7 @@ export function EditorPage() {
   const diffVersionEntry =
     diffVersionIndex >= 0 ? versions![diffVersionIndex] : undefined;
   const diffOriginalLabel = diffVersionEntry
-    ? `${diffVersionIndex === 0 ? "Current" : `v${versions!.length - diffVersionIndex}`} · ${new Date(diffVersionEntry.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+    ? `${diffVersionIndex === 0 ? "Current" : `v${versions!.length - diffVersionIndex}`} · ${parseServerDate(diffVersionEntry.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
     : "Historical Version";
 
   return (
@@ -385,6 +400,26 @@ export function EditorPage() {
         </div>
       )}
 
+      {saveError && (
+        <div className="px-4 py-2.5 bg-red-50 border-b border-red-200 text-red-700 text-sm flex items-center gap-2 animate-slide-down">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+          {saveError}
+        </div>
+      )}
+
       {shareUrl && (
         <div className="px-4 py-2.5 bg-primary-50 border-b border-primary-200 text-primary-700 text-sm flex items-center gap-3 animate-slide-down">
           <svg
@@ -580,7 +615,7 @@ export function EditorPage() {
                             </span>
                           </span>
                           <span className="text-xs text-surface-400">
-                            {new Date(v.created_at).toLocaleDateString(
+                            {parseServerDate(v.created_at).toLocaleDateString(
                               undefined,
                               {
                                 month: "short",

@@ -13,6 +13,12 @@ export type Bindings = {
 
 const app = new Hono<{ Bindings: Bindings }>();
 
+// Centralized error handler: log details server-side, never leak stack traces
+app.onError((err, c) => {
+  console.error(err);
+  return c.json({ message: "Internal server error" }, 500);
+});
+
 app.route("/api/auth", authRoutes);
 app.use("/api/files/*", authMiddleware);
 app.route("/api/files", fileRoutes);

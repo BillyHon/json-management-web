@@ -79,10 +79,16 @@ pnpm run deploy
 
 ### 環境變數（Cloudflare Secrets）
 
-生產環境須設定 `JWT_SECRET`，否則退回 `dev-secret-change-in-production`：
+生產環境必須設定 `JWT_SECRET`，未設定時伺服器會直接回傳 500（不再退回內建預設密鑰）：
 
 ```bash
 pnpm --filter server exec -- wrangler secret put JWT_SECRET
+```
+
+本地開發則將 `.dev.vars.example` 複製為 `.dev.vars`（已列入 `.gitignore`，不會被提交）：
+
+```bash
+cp .dev.vars.example .dev.vars
 ```
 
 ---
@@ -201,10 +207,16 @@ pnpm run deploy
 
 ### 環境變數（Cloudflare Secrets）
 
-生產環境須設定 `JWT_SECRET`，否則退回 `dev-secret-change-in-production`：
+生產環境必須設定 `JWT_SECRET`，未設定時伺服器會直接回傳 500（不再退回內建預設密鑰）：
 
 ```bash
 pnpm --filter server exec -- wrangler secret put JWT_SECRET
+```
+
+本地開發則將 `.dev.vars.example` 複製為 `.dev.vars`（已列入 `.gitignore`，不會被提交）：
+
+```bash
+cp .dev.vars.example .dev.vars
 ```
 
 ---

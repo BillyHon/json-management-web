@@ -6,6 +6,7 @@ compatibility_date = "2026-06-01"
 binding = "DB"
 database_name = "json-management-db"
 database_id = "490209dc-8e2b-4e6e-a713-e9a473a26825"
+migrations_dir = "server/migrations"
 
 [assets]
 directory = "dist"

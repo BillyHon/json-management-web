@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { setCookie, getCookie, deleteCookie } from "hono/cookie";
 import { sign, verify } from "hono/jwt";
 import type { Bindings } from "../index";
@@ -10,7 +10,29 @@ const COOKIE_NAME = "token";
 const TOKEN_MAX_AGE = 7 * 24 * 60 * 60;
 
 function getSecret(c: { env: Bindings }): string {
-  return c.env.JWT_SECRET || "dev-secret-change-in-production";
+  if (!c.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return c.env.JWT_SECRET;
+}
+
+function cookieOptions(c: { env: Bindings; req: { url: string } }) {
+  return {
+    httpOnly: true,
+    // Secure is only valid over HTTPS; local dev runs on http://localhost
+    secure: new URL(c.req.url).protocol === "https:",
+    sameSite: "Lax" as const,
+    maxAge: TOKEN_MAX_AGE,
+    path: "/",
+  };
+}
+
+async function readJsonBody<T>(c: Context<{ Bindings: Bindings }>): Promise<T | null> {
+  try {
+    return await c.req.json<T>();
+  } catch {
+    return null;
+  }
 }
 
 async function createToken(
@@ -26,7 +48,9 @@ async function createToken(
 }
 
 authRoutes.post("/register", async (c) => {
-  const { username, password } = await c.req.json<{ username: string; password: string }>();
+  const body = await readJsonBody<{ username?: string; password?: string }>(c);
+  const username = body?.username;
+  const password = body?.password;
   if (!username || !password) {
     return c.json({ message: "Username and password are required" }, 400);
   }
@@ -34,34 +58,33 @@ authRoutes.post("/register", async (c) => {
     return c.json({ message: "Password must be at least 6 characters" }, 400);
   }
 
-  const existing = await c.env.DB.prepare("SELECT id FROM users WHERE username = ?")
-    .bind(username)
-    .first();
-  if (existing) {
-    return c.json({ message: "Username already taken" }, 409);
-  }
-
   const hash = await hashPassword(password);
-  const result = await c.env.DB.prepare(
-    "INSERT INTO users (username, password_hash) VALUES (?, ?)"
-  )
-    .bind(username, hash)
-    .run();
+  let result;
+  try {
+    result = await c.env.DB.prepare(
+      "INSERT INTO users (username, password_hash) VALUES (?, ?)"
+    )
+      .bind(username, hash)
+      .run();
+  } catch (err) {
+    // Rely on the UNIQUE constraint to avoid a check-then-insert race
+    const message = err instanceof Error ? err.message : String(err);
+    if (/UNIQUE constraint failed/i.test(message)) {
+      return c.json({ message: "Username already taken" }, 409);
+    }
+    throw err;
+  }
 
   const userId = result.meta.last_row_id as number;
   const token = await createToken(c, userId, username);
-  setCookie(c, COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "Lax",
-    maxAge: TOKEN_MAX_AGE,
-    path: "/",
-  });
+  setCookie(c, COOKIE_NAME, token, cookieOptions(c));
   return c.json({ id: userId, username }, 201);
 });
 
 authRoutes.post("/login", async (c) => {
-  const { username, password } = await c.req.json<{ username: string; password: string }>();
+  const body = await readJsonBody<{ username?: string; password?: string }>(c);
+  const username = body?.username;
+  const password = body?.password;
   if (!username || !password) {
     return c.json({ message: "Username and password are required" }, 400);
   }
@@ -81,13 +104,7 @@ authRoutes.post("/login", async (c) => {
   }
 
   const token = await createToken(c, user.id, user.username);
-  setCookie(c, COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "Lax",
-    maxAge: TOKEN_MAX_AGE,
-    path: "/",
-  });
+  setCookie(c, COOKIE_NAME, token, cookieOptions(c));
   return c.json({ id: user.id, username: user.username });
 });
 

@@ -22,11 +22,25 @@ export async function hashPassword(password: string): Promise<string> {
   return `${saltHex}:${hashHex}`;
 }
 
+function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function verifyPassword(
   password: string,
   stored: string
 ): Promise<boolean> {
-  const [saltHex, hashHex] = stored.split(":");
+  const parts = stored.split(":");
+  if (parts.length !== 2) return false;
+  const [saltHex, hashHex] = parts;
+  if (!/^[0-9a-f]{32}$/.test(saltHex) || !/^[0-9a-f]{64}$/.test(hashHex)) {
+    return false;
+  }
   const salt = new Uint8Array(
     saltHex.match(/.{2}/g)!.map((b) => parseInt(b, 16))
   );
@@ -46,5 +60,5 @@ export async function verifyPassword(
   const newHashHex = [...new Uint8Array(bits)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return newHashHex === hashHex;
+  return timingSafeEqualHex(newHashHex, hashHex);
 }

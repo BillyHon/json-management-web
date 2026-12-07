@@ -60,18 +60,22 @@ export function useDeleteFile() {
 }
 
 export function useShareFile() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
       apiFetch<{ share_token: string }>(`/files/${id}/share`, {
         method: "POST",
       }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["files"] }),
   });
 }
 
 export function useRevokeShare() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
       apiFetch(`/files/${id}/share`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["files"] }),
   });
 }
 

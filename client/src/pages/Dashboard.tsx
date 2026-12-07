@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
+import { parseServerDate } from "../lib/date";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../hooks/useAuth";
 import { useFiles, useCreateFile, useDeleteFile } from "../hooks/useFiles";
@@ -115,8 +116,7 @@ export function Dashboard() {
   if (userLoading) return <LoadingScreen />;
 
   if (!user) {
-    navigate("/login");
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const filtered = (files || []).filter((f) =>
@@ -330,13 +330,16 @@ export function Dashboard() {
                     </div>
                     <div className="text-xs text-surface-400 mt-0.5">
                       Updated{" "}
-                      {new Date(file.updated_at).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {parseServerDate(file.updated_at).toLocaleDateString(
+                        undefined,
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        },
+                      )}
                     </div>
                   </div>
                 </div>

@@ -13,12 +13,16 @@ export const authMiddleware = createMiddleware<{
   if (!token) {
     return c.json({ message: "Not authenticated" }, 401);
   }
+  const secret = c.env.JWT_SECRET;
+  if (!secret) {
+    return c.json({ message: "Server misconfiguration" }, 500);
+  }
+  let payload: Awaited<ReturnType<typeof verify>>;
   try {
-    const secret = c.env.JWT_SECRET || "dev-secret-change-in-production";
-    const payload = await verify(token, secret, "HS256");
-    c.set("userId", payload.sub as number);
-    await next();
+    payload = await verify(token, secret, "HS256");
   } catch {
     return c.json({ message: "Invalid token" }, 401);
   }
+  c.set("userId", payload.sub as number);
+  await next();
 });

@@ -32,12 +32,26 @@ fileRoutes.get("/:id", async (c) => {
 
 fileRoutes.post("/", async (c) => {
   const userId = c.get("userId");
-  const { name, content } = await c.req.json<{ name: string; content: string }>();
-  if (!name) {
+  let body: { name?: string; content?: string };
+  try {
+    body = await c.req.json<{ name?: string; content?: string }>();
+  } catch {
+    return c.json({ message: "Invalid JSON body" }, 400);
+  }
+  if (!body.name) {
     return c.json({ message: "Name is required" }, 400);
   }
+  const name = body.name;
 
-  const fileContent = content || "{}";
+  const fileContent = body.content ?? "{}";
+  if (typeof fileContent !== "string") {
+    return c.json({ message: "Content must be a string" }, 400);
+  }
+  try {
+    JSON.parse(fileContent);
+  } catch {
+    return c.json({ message: "Content must be valid JSON" }, 400);
+  }
   const result = await c.env.DB.prepare(
     "INSERT INTO json_files (user_id, name, content) VALUES (?, ?, ?)"
   )
@@ -56,7 +70,22 @@ fileRoutes.post("/", async (c) => {
 fileRoutes.put("/:id", async (c) => {
   const userId = c.get("userId");
   const id = c.req.param("id");
-  const { content } = await c.req.json<{ content: string }>();
+
+  let body: { content?: unknown };
+  try {
+    body = await c.req.json<{ content?: unknown }>();
+  } catch {
+    return c.json({ message: "Invalid JSON body" }, 400);
+  }
+  if (typeof body.content !== "string") {
+    return c.json({ message: "Content is required and must be a string" }, 400);
+  }
+  try {
+    JSON.parse(body.content);
+  } catch {
+    return c.json({ message: "Content must be valid JSON" }, 400);
+  }
+  const content = body.content;
 
   const existing = await c.env.DB.prepare(
     "SELECT id FROM json_files WHERE id = ? AND user_id = ?"
