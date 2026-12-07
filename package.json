@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "deploy": "pnpm build && wrangler deploy --config dist/json_management_web/wrangler.json",
+    "deploy": "pnpm build && wrangler deploy --config dist/json_management/wrangler.json",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
