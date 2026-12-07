@@ -1,5 +1,5 @@
 name = "json-management"
-main = "server/src/index.ts"
+main = "server/src/index.js"
 compatibility_date = "2026-06-01"
 
 [[d1_databases]]

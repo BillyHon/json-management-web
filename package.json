@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "deploy": "pnpm build && wrangler deploy --config dist/json_management/wrangler.json",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
@@ -18,17 +18,12 @@
     "hono": "^4.7.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
-    "zustand": "^5.0.0"
+    "react-router-dom": "^7.6.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20250524.0",
     "@tailwindcss/vite": "^4.1.0",
-    "@types/react": "^19.1.0",
-    "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.5.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0",
     "vite": "^6.3.0",
     "wrangler": "^4.15.0"
   }
